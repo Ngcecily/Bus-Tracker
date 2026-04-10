@@ -1,0 +1,26 @@
+{
+  "name": "Bus 855 & 163 Tracker",
+  "short_name": "Bus 855·163",
+  "description": "Live bus arrival times for Bus 855 & 163 at Stop 56209, Yio Chu Kang",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0f1e",
+  "theme_color": "#0a0f1e",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "travel"],
+  "lang": "en-SG"
+}

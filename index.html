@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0f1e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bus 855 · 163" />
+  <meta name="description" content="Live arrival times for Bus 855 & 163 at Stop 56209" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Bus 855 · 163</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0f1e;
+      --surface: #111827;
+      --surface2: #1a2336;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.13);
+      --text: #f0f4ff;
+      --muted: #6b7a99;
+      --green: #00e5a0;
+      --green-dim: rgba(0,229,160,0.12);
+      --amber: #ffb347;
+      --amber-dim: rgba(255,179,71,0.12);
+      --red: #ff6b6b;
+      --blue: #4da6ff;
+      --blue-dim: rgba(77,166,255,0.1);
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--font-display);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* Atmospheric background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(0,229,160,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 80% 80%, rgba(77,166,255,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(var(--safe-top) + 1rem) 1.25rem calc(var(--safe-bottom) + 1.5rem);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      padding: 1.5rem 0 1rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .header-left h1 {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .header-left h1 span {
+      color: var(--green);
+    }
+    .stop-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      background: var(--surface2);
+      border: 0.5px solid var(--border2);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+    .stop-pill::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+    .refresh-btn {
+      background: var(--surface2);
+      border: 0.5px solid var(--border2);
+      border-radius: 12px;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .refresh-btn:hover { border-color: var(--green); color: var(--green); }
+    .refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* API Key Section */
+    .api-section {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 1.25rem;
+    }
+    .api-section label {
+      display: block;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .api-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .api-row input {
+      flex: 1;
+      background: var(--surface2);
+      border: 0.5px solid var(--border2);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .api-row input::placeholder { color: var(--muted); }
+    .api-row input:focus { border-color: rgba(0,229,160,0.4); }
+    .save-btn {
+      background: rgba(0,229,160,0.15);
+      border: 0.5px solid rgba(0,229,160,0.3);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-family: var(--font-display);
+      font-weight: 500;
+      color: var(--green);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .save-btn:hover { background: rgba(0,229,160,0.22); }
+    .api-saved {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--green);
+      font-family: var(--font-mono);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .api-saved.show { opacity: 1; }
+
+    /* Auto-refresh row */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+    .controls-row label {
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .controls-row select {
+      background: var(--surface);
+      border: 0.5px solid var(--border2);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-family: var(--font-display);
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+    .countdown {
+      margin-left: auto;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+
+    /* Error */
+    .error-box {
+      background: rgba(255,107,107,0.1);
+      border: 0.5px solid rgba(255,107,107,0.3);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--red);
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    /* Bus Cards */
+    .bus-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 20px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      transition: border-color 0.3s;
+      animation: fadeUp 0.4s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bus-card:nth-child(2) { animation-delay: 0.07s; }
+
+    .bus-card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+    .bus-number {
+      font-size: 28px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      color: var(--green);
+      line-height: 1;
+      min-width: 64px;
+    }
+    .bus-info { flex: 1; }
+    .bus-route {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .bus-op-status {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--green-dim);
+      color: var(--green);
+      border: 0.5px solid rgba(0,229,160,0.2);
+    }
+    .bus-op-status.inactive {
+      background: rgba(107,122,153,0.1);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    /* Arrival slots */
+    .arrivals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .arrival-slot {
+      background: var(--surface2);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      transition: border-color 0.3s;
+    }
+    .arrival-slot.arriving {
+      border-color: rgba(0,229,160,0.35);
+      background: var(--green-dim);
+    }
+    .arrival-slot.soon {
+      border-color: rgba(255,179,71,0.35);
+      background: var(--amber-dim);
+    }
+    .arrival-time {
+      font-size: 24px;
+      font-weight: 500;
+      font-family: var(--font-mono);
+      line-height: 1;
+      color: var(--text);
+    }
+    .arrival-time.arriving { color: var(--green); }
+    .arrival-time.soon { color: var(--amber); }
+    .arrival-unit {
+      font-size: 10px;
+      color: var(--muted);
+      margin-left: 1px;
+    }
+    .arrival-label {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 5px;
+      font-family: var(--font-mono);
+    }
+    .arrival-type {
+      font-size: 10px;
+      margin-top: 3px;
+    }
+    .type-sd { color: var(--blue); }
+    .type-dd { color: var(--amber); }
+    .type-bd { color: var(--green); }
+
+    /* Placeholder state */
+    .placeholder-text {
+      font-size: 13px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      padding: 4px 0;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: auto;
+      padding-top: 1.5rem;
+      text-align: center;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      line-height: 1.8;
+    }
+    .footer a { color: rgba(0,229,160,0.7); text-decoration: none; }
+
+    /* Last updated */
+    .last-updated {
+      text-align: center;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      margin-top: 0.5rem;
+      min-height: 18px;
+    }
+
+    /* Install banner */
+    .install-banner {
+      background: var(--blue-dim);
+      border: 0.5px solid rgba(77,166,255,0.25);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--blue);
+      display: none;
+    }
+    .install-banner button {
+      margin-left: auto;
+      background: rgba(77,166,255,0.2);
+      border: 0.5px solid rgba(77,166,255,0.4);
+      border-radius: 8px;
+      padding: 5px 10px;
+      color: var(--blue);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-left">
+      <h1>Bus <span>855</span> · <span>163</span></h1>
+      <div class="stop-pill">Stop 56209 — Bef Thomson Hills Dr</div>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="fetchArrivals()" title="Refresh">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+        <path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+        <path d="M8 16H3v5"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="installBanner" class="install-banner">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v13m0 0l-4-4m4 4l4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    Add to home screen for quick access
+    <button id="installBtn">Install</button>
+  </div>
+
+  <div class="api-section">
+    <label>LTA DataMall API Key</label>
+    <div class="api-row">
+      <input type="password" id="apiKey" placeholder="Paste your AccountKey here…" autocomplete="off" />
+      <button class="save-btn" onclick="saveKey()">Save</button>
+    </div>
+    <div class="api-saved" id="savedMsg">✓ Saved to device</div>
+  </div>
+
+  <div class="controls-row">
+    <label>Auto-refresh</label>
+    <select id="autoInterval" onchange="setAutoRefresh()">
+      <option value="0">Off</option>
+      <option value="30" selected>Every 30s</option>
+      <option value="60">Every 60s</option>
+      <option value="120">Every 2 min</option>
+    </select>
+    <div class="countdown" id="countdown"></div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="busCards">
+    <div class="bus-card">
+      <div class="bus-card-header">
+        <div class="bus-number">855</div>
+        <div class="bus-info">
+          <div class="bus-route">Yio Chu Kang Rd →<br>AMK Hub / Bishan</div>
+        </div>
+      </div>
+      <div class="placeholder-text">Enter API key &amp; refresh ↑</div>
+    </div>
+    <div class="bus-card">
+      <div class="bus-card-header">
+        <div class="bus-number">163</div>
+        <div class="bus-info">
+          <div class="bus-route">Yio Chu Kang Rd →<br>Toa Payoh Int</div>
+        </div>
+      </div>
+      <div class="placeholder-text">Enter API key &amp; refresh ↑</div>
+    </div>
+  </div>
+
+  <div class="last-updated" id="lastUpdated"></div>
+
+  <div class="footer">
+    Data from <a href="https://datamall.lta.gov.sg" target="_blank">LTA DataMall</a><br>
+    Bus 855 · 163 · Stop 56209
+  </div>
+
+</div>
+
+<script>
+const BUS_ROUTES = {
+  '855': ['Yio Chu Kang Rd →', 'AMK Hub / Bishan'],
+  '163': ['Yio Chu Kang Rd →', 'Toa Payoh Int']
+};
+
+let autoTimer = null;
+let countdownTimer = null;
+let countdownVal = 0;
+let deferredPrompt = null;
+
+// PWA install prompt
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').style.display = 'flex';
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').style.display = 'none';
+});
+
+// Load saved key
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('lta_api_key');
+  if (saved) {
+    document.getElementById('apiKey').value = saved;
+    fetchArrivals();
+  }
+  setAutoRefresh();
+});
+
+function saveKey() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (key) {
+    localStorage.setItem('lta_api_key', key);
+    const msg = document.getElementById('savedMsg');
+    msg.classList.add('show');
+    setTimeout(() => msg.classList.remove('show'), 2500);
+    fetchArrivals();
+  }
+}
+
+function setAutoRefresh() {
+  clearInterval(autoTimer);
+  clearInterval(countdownTimer);
+  document.getElementById('countdown').textContent = '';
+  const val = parseInt(document.getElementById('autoInterval').value);
+  if (val > 0) {
+    autoTimer = setInterval(fetchArrivals, val * 1000);
+    startCountdown(val);
+  }
+}
+
+function startCountdown(sec) {
+  clearInterval(countdownTimer);
+  countdownVal = sec;
+  const el = document.getElementById('countdown');
+  const tick = () => {
+    if (countdownVal <= 0) { clearInterval(countdownTimer); el.textContent = ''; return; }
+    el.textContent = countdownVal + 's';
+    countdownVal--;
+  };
+  tick();
+  countdownTimer = setInterval(tick, 1000);
+}
+
+function formatMins(isoStr) {
+  if (!isoStr || isoStr === 'NA') return null;
+  const diff = Math.round((new Date(isoStr) - Date.now()) / 60000);
+  return diff < 0 ? 0 : diff;
+}
+
+function busTypeLabel(type) {
+  if (type === 'SD') return '<div class="arrival-type type-sd">Single</div>';
+  if (type === 'DD') return '<div class="arrival-type type-dd">Double</div>';
+  if (type === 'BD') return '<div class="arrival-type type-bd">Bendy</div>';
+  return '<div class="arrival-type" style="color:transparent">—</div>';
+}
+
+function arrivalSlotHTML(bus, label) {
+  if (!bus || !bus.EstimatedArrival || bus.EstimatedArrival === 'NA') {
+    return `<div class="arrival-slot">
+      <div class="arrival-time" style="color:var(--muted)">—</div>
+      <div class="arrival-label">${label}</div>
+      <div class="arrival-type" style="color:transparent">–</div>
+    </div>`;
+  }
+  const m = formatMins(bus.EstimatedArrival);
+  const isArriving = m !== null && m <= 1;
+  const isSoon = m !== null && m > 1 && m <= 4;
+  const slotClass = isArriving ? 'arriving' : isSoon ? 'soon' : '';
+  const timeClass = isArriving ? 'arriving' : isSoon ? 'soon' : '';
+  const timeStr = m === null ? '—' : isArriving ? 'Arr' : `${m}<span class="arrival-unit">min</span>`;
+  return `<div class="arrival-slot ${slotClass}">
+    <div class="arrival-time ${timeClass}">${timeStr}</div>
+    <div class="arrival-label">${label}</div>
+    ${busTypeLabel(bus.Type)}
+  </div>`;
+}
+
+function renderCard(busNo, svc, delay) {
+  const route = BUS_ROUTES[busNo] || ['', ''];
+  const isActive = !!svc;
+  const statusClass = isActive ? '' : 'inactive';
+  const statusText = isActive ? 'In service' : 'Not in service';
+
+  let bodyHTML;
+  if (isActive) {
+    bodyHTML = `<div class="arrivals-grid">
+      ${arrivalSlotHTML(svc.NextBus, '1st')}
+      ${arrivalSlotHTML(svc.NextBus2, '2nd')}
+      ${arrivalSlotHTML(svc.NextBus3, '3rd')}
+    </div>`;
+  } else {
+    bodyHTML = `<div class="placeholder-text">No buses currently scheduled</div>`;
+  }
+
+  return `<div class="bus-card" style="animation-delay:${delay}s">
+    <div class="bus-card-header">
+      <div class="bus-number">${busNo}</div>
+      <div class="bus-info">
+        <div class="bus-route">${route[0]}<br>${route[1]}</div>
+      </div>
+      <div class="bus-op-status ${statusClass}">${statusText}</div>
+    </div>
+    ${bodyHTML}
+  </div>`;
+}
+
+async function fetchArrivals() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) {
+    showError('Please enter your LTA DataMall API key above.');
+    return;
+  }
+
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  document.getElementById('errorBox').style.display = 'none';
+
+  // Restart countdown
+  const iv = parseInt(document.getElementById('autoInterval').value);
+  if (iv > 0) startCountdown(iv);
+
+  try {
+    const res = await fetch(
+      'https://datamall2.mytransport.sg/ltaodataservice/v3/BusArrival?BusStopCode=56209',
+      { headers: { 'AccountKey': key, 'Accept': 'application/json' } }
+    );
+    if (res.status === 401) throw new Error('Invalid API key. Please check your LTA DataMall AccountKey.');
+    if (!res.ok) throw new Error(`API error ${res.status}: ${res.statusText}`);
+
+    const data = await res.json();
+    const services = data.Services || [];
+
+    let html = '';
+    for (const [i, busNo] of ['855', '163'].entries()) {
+      const svc = services.find(s => s.ServiceNo === busNo) || null;
+      html += renderCard(busNo, svc, i * 0.07);
+    }
+    document.getElementById('busCards').innerHTML = html;
+
+    const now = new Date().toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('lastUpdated').textContent = `Updated ${now}`;
+  } catch (e) {
+    showError(e.message || 'Failed to fetch data. Check your API key and connection.');
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBox');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+document.getElementById('apiKey').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { saveKey(); }
+});
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
